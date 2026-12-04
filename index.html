@@ -1,0 +1,44 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Universe | English Portfolio</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div id="scene"></div>
+
+    <header>
+        <div class="logo">MY UNIVERSE</div>
+        <div class="subtitle">AN INTERACTIVE LEARNING JOURNEY</div>
+    </header>
+
+    <section class="intro" id="intro">
+        <p>WELCOME TO MY WORLD</p>
+        <h1>Explore My Universe</h1>
+        <span>Select a planet to discover my journey.</span>
+    </section>
+
+    <div id="planet-info" class="hidden">
+        <button id="close-panel">← Back to Solar System</button>
+        <p class="eyebrow">MY UNIVERSE</p>
+        <h2 id="planet-name"></h2>
+        <p id="planet-description"></p>
+    </div>
+
+    <div class="hint">DRAG TO ROTATE · SCROLL TO ZOOM · CLICK A PLANET</div>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>

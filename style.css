@@ -1,0 +1,145 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #02040b;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+#scene {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+}
+
+canvas {
+    display: block;
+}
+
+header {
+    position: absolute;
+    top: 35px;
+    left: 50px;
+    z-index: 2;
+}
+
+.logo {
+    font-size: 17px;
+    font-weight: bold;
+    letter-spacing: 5px;
+}
+
+.subtitle {
+    margin-top: 8px;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: #8291a8;
+}
+
+.intro {
+    position: absolute;
+    z-index: 2;
+    top: 22%;
+    left: 50px;
+    pointer-events: none;
+}
+
+.intro p,
+.eyebrow {
+    color: #8fa9d5;
+    font-size: 10px;
+    letter-spacing: 4px;
+    margin-bottom: 18px;
+}
+
+.intro h1 {
+    font-size: clamp(35px, 5vw, 65px);
+    font-weight: 400;
+    letter-spacing: -2px;
+    margin-bottom: 15px;
+}
+
+.intro span {
+    color: #9ca9bb;
+    font-size: 14px;
+}
+
+#planet-info {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    right: 7%;
+    transform: translateY(-50%);
+    width: min(380px, 85vw);
+    padding: 35px;
+    background: rgba(7, 13, 29, 0.88);
+    border: 1px solid rgba(160, 190, 255, 0.2);
+    backdrop-filter: blur(18px);
+    border-radius: 15px;
+}
+
+#planet-info.hidden {
+    display: none;
+}
+
+#planet-info button {
+    background: transparent;
+    border: none;
+    color: #9db8e9;
+    cursor: pointer;
+    font-size: 13px;
+    margin-bottom: 45px;
+}
+
+#planet-info h2 {
+    font-size: 38px;
+    font-weight: 400;
+    margin-bottom: 20px;
+}
+
+#planet-description {
+    color: #aab6c9;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.hint {
+    position: absolute;
+    z-index: 2;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #75839a;
+    font-size: 9px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    header {
+        top: 20px;
+        left: 20px;
+    }
+
+    .intro {
+        top: 16%;
+        left: 20px;
+    }
+
+    #planet-info {
+        right: 5%;
+        left: 5%;
+        width: 90%;
+    }
+
+    .hint {
+        font-size: 7px;
+        letter-spacing: 1px;
+    }
+}
