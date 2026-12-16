@@ -56,12 +56,12 @@ scene.add(sunlight);
 
 const loader = new THREE.TextureLoader();
 
-function loadTexture(name) {
+function loadTexture(name, fallback = () => {}) {
     const texture = loader.load(
         `./textures/${name}`,
         undefined,
         undefined,
-        () => console.warn("Could not load texture:", name)
+        () => { console.warn("Could not load texture:", name); fallback(); }
     );
 
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -75,7 +75,7 @@ function loadTexture(name) {
 const sun = new THREE.Mesh(
     new THREE.SphereGeometry(3, 64, 64),
     new THREE.MeshBasicMaterial({
-        map: loadTexture("2k_sun.jpg")
+        map: loadTexture("2k_sun.jpg", () => {sun.material.map=null;sun.material.color.setHex(0xffb13b);sun.material.needsUpdate=true;})
     })
 );
 
@@ -199,7 +199,7 @@ planetData.forEach(data => createOrbit(data.distance));
 planetData.forEach(data => {
 
     const material = new THREE.MeshStandardMaterial({
-        map: loadTexture(data.texture),
+        map: loadTexture(data.texture, () => {material.map=null;material.color.setHex(({Mercury:0xaaa49b,Venus:0xe5b77c,Earth:0x287bd5,Mars:0xc65d3a,Jupiter:0xd5ad83,Saturn:0xd8c49b,Uranus:0x8bd1d8,Neptune:0x4169d8})[data.name]);material.needsUpdate=true;}),
         roughness: 0.9,
         metalness: 0
     });
@@ -249,7 +249,7 @@ planetData.forEach(data => {
         description: data.description,
         distance: data.distance,
         size: data.size,
-        angle: Math.random() * Math.PI * 2,
+        angle: (planets.length * 2.39996 + 0.8) % (Math.PI * 2),
         speed: data.speed
     });
 });
@@ -263,7 +263,7 @@ const earth = planets.find(p => p.name === "Earth");
 const clouds = new THREE.Mesh(
     new THREE.SphereGeometry(0.925, 64, 64),
     new THREE.MeshStandardMaterial({
-        map: loadTexture("2k_earth_clouds.jpg"),
+        map: loadTexture("2k_earth_clouds.jpg", () => {clouds.visible=false;}),
         transparent: true,
         opacity: 0.3,
         depthWrite: false
@@ -390,90 +390,62 @@ scene.add(particles);
 
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
-
+const bodies = [{name:"Sun", mesh:sun, size:3}, ...planets];
 let targetCameraPosition = null;
-let targetLookAt = new THREE.Vector3(0, 0, 0);
+let targetLookAt = new THREE.Vector3(0,0,0);
+let focusedBody = null;
+let zoomOffset = null;
+let pointerStart = null;
 
-const infoPanel = document.getElementById("planet-info");
-const intro = document.getElementById("intro");
-
-renderer.domElement.addEventListener("click", event => {
-
-    // Ignore clicks when the information panel is open.
-    if (!infoPanel.classList.contains("hidden")) return;
-
-    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-
-    raycaster.setFromCamera(mouse, camera);
-
-    // Recursive detection includes invisible click targets
-    // and other child objects of planets.
-    const hits = raycaster.intersectObjects(
-        planets.map(p => p.mesh),
-        true
-    );
-
-    if (hits.length === 0) return;
-
-    // Find which planet owns the intersected object.
-    let clickedObject = hits[0].object;
-
-    while (
-        clickedObject &&
-        !planets.some(p => p.mesh === clickedObject)
-    ) {
-        clickedObject = clickedObject.parent;
-    }
-
-    if (!clickedObject) return;
-
-    const selected = planets.find(
-        p => p.mesh === clickedObject
-    );
-
-    if (!selected) return;
-
-    // Update information panel.
-    document.getElementById("planet-name").textContent =
-        selected.name;
-
-    document.getElementById("planet-description").textContent =
-        selected.description;
-
-    infoPanel.classList.remove("hidden");
-    intro.style.display = "none";
-
-    // Approach the planet from the current camera direction.
-    const direction = camera.position
-        .clone()
-        .sub(selected.mesh.position)
-        .normalize();
-
-    const zoomDistance = Math.max(5, selected.size * 5);
-
-    targetCameraPosition = selected.mesh.position
-        .clone()
-        .add(direction.multiplyScalar(zoomDistance));
-
-    targetLookAt = selected.mesh.position.clone();
-
-    controls.enabled = false;
+// Click only when the pointer has not moved (dragging rotates the scene).
+renderer.domElement.addEventListener("pointerdown", e => {
+    pointerStart = {x:e.clientX,y:e.clientY};
+});
+renderer.domElement.addEventListener("pointerup", e => {
+    if(!pointerStart || Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>7) return;
+    if(!document.getElementById("portfolio-panel").hidden) return;
+    const rect=renderer.domElement.getBoundingClientRect();
+    mouse.x=((e.clientX-rect.left)/rect.width)*2-1;
+    mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;
+    raycaster.setFromCamera(mouse,camera);
+    const hits=raycaster.intersectObjects(bodies.map(p=>p.mesh),true);
+    if(!hits.length) return;
+    let object=hits[0].object;
+    while(object&&!bodies.some(p=>p.mesh===object)) object=object.parent;
+    const selected=bodies.find(p=>p.mesh===object);
+    if(selected) window.dispatchEvent(new CustomEvent("portfolio:select",{detail:selected.name}));
 });
 
-// ==========================================
-// BACK BUTTON
-// ==========================================
+const systemCamera = new THREE.Vector3(0,65,85);
+function fitSystemCamera(){
+    const factor = Math.max(1, 1.05 / camera.aspect);
+    return systemCamera.clone().multiplyScalar(factor);
+}
+camera.position.copy(fitSystemCamera());
+controls.maxDistance = Math.max(170,fitSystemCamera().length()*1.25);
 
-document.getElementById("close-panel").addEventListener("click", () => {
-
-    targetCameraPosition = new THREE.Vector3(0, 65, 85);
-    targetLookAt = new THREE.Vector3(0, 0, 0);
-
-    infoPanel.classList.add("hidden");
-    intro.style.display = "block";
-
-    controls.enabled = false;
+window.addEventListener("portfolio:focus", e=>{
+    const selected=bodies.find(p=>p.name===e.detail);
+    controls.enabled=false;
+    if(!selected){
+        focusedBody=null;
+        zoomOffset=null;
+        camera.clearViewOffset();
+        targetCameraPosition=fitSystemCamera();
+        targetLookAt.set(0,0,0);
+        return;
+    }
+    focusedBody=selected;
+    const direction=camera.position.clone().sub(selected.mesh.position).normalize();
+    if(direction.lengthSq()<0.01) direction.set(0,0.6,1).normalize();
+    const distance=Math.max(6, selected.size*5.2);
+    zoomOffset=direction.multiplyScalar(distance);
+    // Keep the selected planet visible in the left half when the section is open.
+    if(selected.name!=="Sun" && window.innerWidth>850){
+        camera.setViewOffset(window.innerWidth,window.innerHeight,window.innerWidth*.20,0,window.innerWidth,window.innerHeight);
+    }else camera.clearViewOffset();
+    targetCameraPosition=selected.mesh.position.clone().add(zoomOffset);
+    targetLookAt.copy(selected.mesh.position);
 });
 
 // ==========================================
@@ -491,7 +463,7 @@ function animate() {
     // Planet movement
     planets.forEach(planet => {
 
-        planet.angle += planet.speed * 0.002;
+        if (planet !== focusedBody) planet.angle += planet.speed * 0.002;
 
         planet.mesh.position.x =
             Math.cos(planet.angle) * planet.distance;
@@ -542,7 +514,7 @@ function animate() {
             controls.target.copy(targetLookAt);
 
             targetCameraPosition = null;
-            controls.enabled = true;
+            controls.enabled = focusedBody === null;
         }
     }
 
@@ -559,7 +531,16 @@ animate();
 window.addEventListener("resize", () => {
 
     camera.aspect = window.innerWidth / window.innerHeight;
+    camera.clearViewOffset();
+    if (focusedBody && focusedBody.name !== "Sun" && window.innerWidth > 850) {
+        camera.setViewOffset(window.innerWidth,window.innerHeight,window.innerWidth*.20,0,window.innerWidth,window.innerHeight);
+    }
     camera.updateProjectionMatrix();
+    controls.maxDistance = Math.max(170,fitSystemCamera().length()*1.25);
+    if (!focusedBody) {
+        targetCameraPosition = fitSystemCamera();
+        targetLookAt.set(0,0,0);
+    }
 
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
